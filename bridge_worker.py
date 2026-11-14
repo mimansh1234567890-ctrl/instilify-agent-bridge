@@ -180,14 +180,63 @@ class BridgeWorker:
                     self.add_issue_comment(issue_num, error_report)
                     self.set_issue_labels(issue_num, ["status:running"], ["status:failed"])
                     return False
-            else:
-                # Standard task execution placeholder
-                self.add_issue_comment(
-                    issue_num,
-                    f"## 🎬 Task Execution In Progress\n\nTask '{title}' is queued in the local production pipeline."
+            elif "task:creative-brief" in labels or "storyboard" in title.lower() or "brief" in title.lower():
+                print(f" [*] Processing creative brief / storyboard for #{issue_num}")
+                body = issue.get("body", "")
+                prompt = (
+                    f"You are the Instilify Creative Video Production Director. Review this marketing task from ChatGPT.\n"
+                    f"Task Title: {title}\n"
+                    f"Brief Details:\n{body[:1500]}\n\n"
+                    f"Provide a structured production assessment: 1) Hook & narrative punch evaluation, 2) Scene-by-scene visual framing plan, 3) Voiceover timing & audio bed recommendation, 4) Production readiness status."
                 )
-                self.set_issue_labels(issue_num, ["status:running"], ["status:review"])
-                return True
+                
+                start_time = time.time()
+                agy_cmd = [
+                    self.agy_path,
+                    f"--print={prompt}",
+                    "--output-format", "text"
+                ]
+                proc = subprocess.run(agy_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                duration = round(time.time() - start_time, 2)
+
+                if proc.returncode == 0:
+                    creative_report = (
+                        f"## 🎬 Instilify Production Assessment\n\n"
+                        f"**Processed By**: Antigravity Local Engine  \n"
+                        f"**Turnaround Time**: `{duration}s`  \n\n"
+                        f"### Creative Review & Storyboard Plan\n\n"
+                        f"{proc.stdout.strip()}\n\n"
+                        f"---\n"
+                        f"**Next Steps**: Creative team / ChatGPT, please review the storyboard framing above. Reply with `/approve-execution` if rendering is requested, or provide script adjustments."
+                    )
+                    self.add_issue_comment(issue_num, creative_report)
+                    self.set_issue_labels(issue_num, ["status:running"], ["status:review"])
+                    print(f" [✓] Creative assessment completed for Issue #{issue_num}")
+                    return True
+                else:
+                    err_msg = scrub_secrets(proc.stderr.strip())
+                    self.add_issue_comment(issue_num, f"❌ **Creative Assessment Failed**: {err_msg}")
+                    self.set_issue_labels(issue_num, ["status:running"], ["status:failed"])
+                    return False
+            else:
+                # General task processing
+                prompt = (
+                    f"You are the Antigravity task worker. Process this task from ChatGPT: Title: '{title}'. Details: {issue.get('body', '')[:1000]}"
+                )
+                agy_cmd = [self.agy_path, f"--print={prompt}", "--output-format", "text"]
+                proc = subprocess.run(agy_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                
+                if proc.returncode == 0:
+                    self.add_issue_comment(
+                        issue_num,
+                        f"## 📋 Task Execution Response\n\n{proc.stdout.strip()}"
+                    )
+                    self.set_issue_labels(issue_num, ["status:running"], ["status:review"])
+                    return True
+                else:
+                    self.set_issue_labels(issue_num, ["status:running"], ["status:failed"])
+                    self.add_issue_comment(issue_num, f"❌ **Task Execution Failed**: {scrub_secrets(proc.stderr.strip())}")
+                    return False
 
         except Exception as e:
             err_msg = scrub_secrets(str(e))
