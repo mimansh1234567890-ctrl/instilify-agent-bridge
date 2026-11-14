@@ -1,0 +1,122 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Instilify Agent Bridge GitHub API",
+    "description": "API schema allowing ChatGPT Custom GPT to create, read, and comment on video production tasks in the instilify-agent-bridge private repository.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://api.github.com"
+    }
+  ],
+  "paths": {
+    "/repos/mimansh1234567890-ctrl/instilify-agent-bridge/issues": {
+      "get": {
+        "summary": "List bridge issues",
+        "operationId": "listIssues",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["open", "closed", "all"],
+              "default": "open"
+            }
+          },
+          {
+            "name": "labels",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of issues"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a new creative task issue",
+        "operationId": "createIssue",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "body"],
+                "properties": {
+                  "title": { "type": "string" },
+                  "body": { "type": "string" },
+                  "labels": {
+                    "type": "array",
+                    "items": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Issue created successfully"
+          }
+        }
+      }
+    },
+    "/repos/mimansh1234567890-ctrl/instilify-agent-bridge/issues/{issue_number}": {
+      "get": {
+        "summary": "Get specific task details",
+        "operationId": "getIssue",
+        "parameters": [
+          {
+            "name": "issue_number",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Issue details" }
+        }
+      }
+    },
+    "/repos/mimansh1234567890-ctrl/instilify-agent-bridge/issues/{issue_number}/comments": {
+      "post": {
+        "summary": "Add review feedback or approval comment",
+        "operationId": "addComment",
+        "parameters": [
+          {
+            "name": "issue_number",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["body"],
+                "properties": {
+                  "body": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Comment added successfully" }
+        }
+      }
+    }
+  }
+}
