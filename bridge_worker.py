@@ -114,9 +114,8 @@ class BridgeWorker:
         
         agy_cmd = [
             self.agy_path,
-            "--print",
-            "--output-format", "text",
-            prompt
+            f"--print={prompt}",
+            "--output-format", "text"
         ]
         
         proc = subprocess.run(agy_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
